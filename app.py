@@ -1363,6 +1363,7 @@ html,body{background:var(--bg);color:var(--tx);font-family:'Inter',sans-serif;ov
 .tit{position:relative;font-family:'Anton',sans-serif;font-weight:400;text-transform:uppercase;line-height:1;
   font-size:min(46px,10.6vw);letter-spacing:.02em;margin-top:14px;white-space:nowrap}
 .tit em{font-style:normal;color:var(--b2);text-shadow:0 0 28px rgba(61,123,255,.55)}
+.tit .la{color:var(--mu);font-size:.62em;letter-spacing:.04em;vertical-align:.12em}
 .sub{position:relative;font:400 13.5px/1.5 'Inter',sans-serif;color:#B7BFD0;max-width:450px;margin:10px auto 0;padding:0 18px}
 .sub b{color:#fff;font-weight:600}
 
@@ -2183,7 +2184,7 @@ div[data-testid="stButton"]>button:hover{
             "data": "12 dez · Las Vegas",
             "local": " · T-Mobile Arena",
             "kicker": "Valendo o cinturão",
-            "titulo_html": "O mais <em>brabo</em> do UFC",
+            "titulo_html": 'O mais <em>duro</em> <span class="la">(lá ele)</span>',
             "sub_html": "Oliveira defende o <b>cinturão BMF</b> contra Diego Lopes. "
                         "No co-main, Poatan encara Pavlovich em cinco rounds.",
             "main_tag_html": '<span class="es">★</span> Valendo o BMF · 5 rounds',

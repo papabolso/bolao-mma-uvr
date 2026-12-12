@@ -1164,91 +1164,243 @@ html,body{background:#080706;overflow:hidden}
 
 
 # ──────────────────────────────────────────────
-# HERO DA NOITE BRASILEIRA (tema "noitebr") — montado a partir do banco
-# Luta principal (ordem 1) e co-main (ordem 2) com foto, bandeira, cartel, idade e
-# forma recente; o resto do card corre num letreiro. Tudo em altura fixa (px):
-# o iframe do components.html não cresce sozinho, então a soma tem que fechar.
+# HERO ESPECIAL (tema "especial") — montado a partir do banco
+# Uma cor base só (azul-noite/elétrico) em toda a interface; o único dourado da
+# página é o cinturão BMF, que fica em destaque no topo. Depois: luta principal
+# (ordem 1) em face-off, co-main (ordem 2) numa placa de vidro, o resto do card
+# num letreiro e a contagem até os palpites fecharem. Altura fixa em px: o iframe
+# do components.html não cresce sozinho, então a soma das seções tem que fechar.
 # ──────────────────────────────────────────────
 APELIDOS = {"CHARLES OLIVEIRA": "Do Bronx", "ALEX PEREIRA": "Poatan"}
 
-_NBR_CSS = """
-@import url('https://fonts.googleapis.com/css2?family=Anton&family=Oswald:wght@400;500;600&family=Inter:wght@400;600;800&family=JetBrains+Mono:wght@500;700&display=swap');
-:root{--bg:#050607;--am:#FFD400;--am2:#FFE45C;--vd:#00D26A;--vd2:#2BF08A;--tx:#fff;--mu:#8A9099;
-  --vidro:rgba(255,255,255,.035);--fio:rgba(255,255,255,.09)}
+def _perimetro_oct(cx, cy, w, h, c, n):
+    """n pontos igualmente espaçados no contorno de um octógono (pra cravar as pedras)."""
+    x0, x1, y0, y1 = cx - w / 2, cx + w / 2, cy - h / 2, cy + h / 2
+    v = [(x0 + c, y0), (x1 - c, y0), (x1, y0 + c), (x1, y1 - c),
+         (x1 - c, y1), (x0 + c, y1), (x0, y1 - c), (x0, y0 + c)]
+    lados = [(v[i], v[(i + 1) % 8]) for i in range(8)]
+    tam = [((b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2) ** .5 for a, b in lados]
+    total, pts = sum(tam), []
+    for k in range(n):
+        d = total * (k + .5) / n
+        for (a, b), t in zip(lados, tam):
+            if d <= t:
+                f = d / t
+                pts.append((a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f))
+                break
+            d -= t
+    return pts
+
+def _cinto_bmf_svg():
+    """Cinturão BMF estilizado: couro preto com costura e tachas douradas, placas
+    laterais, e placa central de campo preto com BMF em ouro e anel de pedras."""
+    def gema(x, y, i):
+        pisca = (f'<path d="M{x:.1f},{y - 7:.1f} L{x + 1.4:.1f},{y - 1.4:.1f} L{x + 7:.1f},{y:.1f} '
+                 f'L{x + 1.4:.1f},{y + 1.4:.1f} L{x:.1f},{y + 7:.1f} L{x - 1.4:.1f},{y + 1.4:.1f} '
+                 f'L{x - 7:.1f},{y:.1f} L{x - 1.4:.1f},{y - 1.4:.1f} Z" fill="#fff" opacity="0">'
+                 f'<animate attributeName="opacity" values="0;0;1;0;0" keyTimes="0;.42;.5;.58;1" '
+                 f'dur="3.2s" begin="{i * .2:.2f}s" repeatCount="indefinite"/></path>') if i % 2 == 0 else ""
+        return (f'<circle cx="{x:.1f}" cy="{y:.1f}" r="4.6" fill="#3A2C08"/>'
+                f'<circle cx="{x:.1f}" cy="{y:.1f}" r="3.7" fill="url(#bGema)"/>'
+                f'<circle cx="{x - 1.2:.1f}" cy="{y - 1.3:.1f}" r="1.1" fill="#fff"/>' + pisca)
+
+    def tacha(x, y):
+        return (f'<circle cx="{x}" cy="{y + 1.4}" r="6.2" fill="#000" opacity=".6"/>'
+                f'<circle cx="{x}" cy="{y}" r="5.8" fill="url(#bTacha)"/>'
+                f'<circle cx="{x - 1.9}" cy="{y - 2}" r="1.7" fill="#FFF8DA" opacity=".9"/>')
+
+    def placa_lat(cx, txt):
+        return (f'<g filter="url(#bSombraP)"><rect x="{cx - 56}" y="114" width="112" height="112" rx="20" fill="#050505"/>'
+                f'<rect x="{cx - 52}" y="118" width="104" height="104" rx="18" fill="url(#bOuro)"/></g>'
+                f'<rect x="{cx - 52}" y="118" width="104" height="104" rx="18" fill="url(#bChanfro)"/>'
+                f'<rect x="{cx - 40}" y="130" width="80" height="80" rx="11" fill="url(#bCampo)" stroke="#5E450F" stroke-width="1.4"/>'
+                f'<rect x="{cx - 35}" y="135" width="70" height="70" rx="9" fill="none" stroke="#B8902E" stroke-width=".8" opacity=".6"/>'
+                f'<text x="{cx}" y="{181}" text-anchor="middle" class="bLat">{txt}</text>')
+
+    def ponta(lado):
+        d = ("M934,122 L974,122 Q998,122 998,146 L998,194 Q998,218 974,218 L934,218 L950,170 Z" if lado == 1
+             else "M66,122 L26,122 Q2,122 2,146 L2,194 Q2,218 26,218 L66,218 L50,170 Z")
+        return f'<path d="{d}" fill="url(#bOuro)" stroke="#5E450F" stroke-width="1"/><path d="{d}" fill="url(#bChanfro)"/>'
+
+    tachas = "".join(tacha(x0 + i * 20, y) for x0 in (92, 788) for i in range(6) for y in (152, 188))
+    gemas = "".join(gema(x, y, i) for i, (x, y) in enumerate(_perimetro_oct(500, 170, 290, 226, 60, 24)))
+    o = _oct
+    return (
+        '<svg class="cinto" viewBox="0 0 1000 340" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Cinturão BMF">'
+        '<defs>'
+        '<linearGradient id="bOuro" x1="0" y1="0" x2="0" y2="1">'
+        '<stop offset="0" stop-color="#FFF4C2"/><stop offset=".18" stop-color="#EBC867"/>'
+        '<stop offset=".42" stop-color="#A9822A"/><stop offset=".6" stop-color="#DDB851"/>'
+        '<stop offset=".82" stop-color="#7A5A14"/><stop offset="1" stop-color="#C9A13A"/></linearGradient>'
+        '<linearGradient id="bOuroL" x1="0" y1="0" x2="0" y2="1">'
+        '<stop offset="0" stop-color="#FFF6CF"/><stop offset=".35" stop-color="#F2D27A"/>'
+        '<stop offset=".55" stop-color="#C9A13A"/><stop offset=".78" stop-color="#FBE7A1"/>'
+        '<stop offset="1" stop-color="#9C7A1E"/></linearGradient>'
+        '<linearGradient id="bCromo" x1="0" y1="0" x2="1" y2="1">'
+        '<stop offset="0" stop-color="#FFFFFF"/><stop offset=".25" stop-color="#C7CDD6"/>'
+        '<stop offset=".5" stop-color="#7C8591"/><stop offset=".7" stop-color="#E9EDF2"/>'
+        '<stop offset="1" stop-color="#8B939E"/></linearGradient>'
+        '<linearGradient id="bChanfro" x1="0" y1="0" x2="1" y2="1">'
+        '<stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/>'
+        '<stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".35"/></linearGradient>'
+        '<radialGradient id="bCampo" cx=".5" cy=".35" r=".75">'
+        '<stop offset="0" stop-color="#1C1A17"/><stop offset="1" stop-color="#040404"/></radialGradient>'
+        '<radialGradient id="bTacha" cx=".38" cy=".35" r=".7">'
+        '<stop offset="0" stop-color="#FFF0B8"/><stop offset=".45" stop-color="#D4AF37"/>'
+        '<stop offset="1" stop-color="#6E5212"/></radialGradient>'
+        '<radialGradient id="bGema" cx=".35" cy=".3" r=".8">'
+        '<stop offset="0" stop-color="#FFFFFF"/><stop offset=".5" stop-color="#E4EEFF"/>'
+        '<stop offset="1" stop-color="#9BB4E0"/></radialGradient>'
+        '<linearGradient id="bCouro" x1="0" y1="0" x2="0" y2="1">'
+        '<stop offset="0" stop-color="#2A2724"/><stop offset=".12" stop-color="#121110"/>'
+        '<stop offset=".5" stop-color="#1B1917"/><stop offset=".88" stop-color="#0A0908"/>'
+        '<stop offset="1" stop-color="#24211D"/></linearGradient>'
+        '<linearGradient id="bBrilho" x1="0" y1="0" x2="1" y2="0">'
+        '<stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".55"/>'
+        '<stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>'
+        '<filter id="bTex" x="0" y="0" width="100%" height="100%">'
+        '<feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="2" seed="4"/>'
+        '<feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .09 0"/>'
+        '<feComposite in2="SourceGraphic" operator="in"/></filter>'
+        '<filter id="bSombra" x="-5%" y="-20%" width="110%" height="160%">'
+        '<feDropShadow dx="0" dy="16" stdDeviation="14" flood-color="#000" flood-opacity=".85"/></filter>'
+        '<filter id="bSombraP" x="-20%" y="-20%" width="140%" height="150%">'
+        '<feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#000" flood-opacity=".7"/></filter>'
+        '<filter id="bRelevo" x="-5%" y="-10%" width="110%" height="130%">'
+        '<feDropShadow dx="0" dy="2.5" stdDeviation="1.2" flood-color="#000" flood-opacity=".9"/></filter>'
+        '<clipPath id="bClip"><polygon points="' + o(500, 170, 312, 246, 64) + '"/>'
+        '<rect x="196" y="118" width="104" height="104" rx="18"/><rect x="700" y="118" width="104" height="104" rx="18"/></clipPath>'
+        '</defs>'
+        # alça de couro com textura e costura dourada
+        '<g filter="url(#bSombra)">'
+        '<rect x="14" y="122" width="972" height="96" rx="26" fill="url(#bCouro)"/>'
+        '<rect x="14" y="122" width="972" height="96" rx="26" fill="#000" filter="url(#bTex)"/>'
+        '</g>'
+        '<line x1="34" y1="130" x2="966" y2="130" stroke="#B8902E" stroke-width="1.3" stroke-dasharray="7 5" opacity=".75"/>'
+        '<line x1="34" y1="210" x2="966" y2="210" stroke="#B8902E" stroke-width="1.3" stroke-dasharray="7 5" opacity=".75"/>'
+        + tachas + ponta(-1) + ponta(1)
+        + placa_lat(248, "UFC") + placa_lat(752, "335") +
+        # placa central: aro cromado, vão preto, moldura de ouro, anel de pedras, campo preto
+        '<g filter="url(#bSombraP)">'
+        '<polygon points="' + o(500, 170, 340, 272, 74) + '" fill="#050505"/>'
+        '<polygon points="' + o(500, 170, 328, 260, 70) + '" fill="url(#bCromo)"/>'
+        '</g>'
+        '<polygon points="' + o(500, 170, 316, 250, 66) + '" fill="#0A0908"/>'
+        '<polygon points="' + o(500, 170, 310, 244, 64) + '" fill="url(#bOuro)"/>'
+        '<polygon points="' + o(500, 170, 310, 244, 64) + '" fill="url(#bChanfro)"/>'
+        '<polygon points="' + o(500, 170, 266, 204, 52) + '" fill="url(#bCampo)" stroke="#5E450F" stroke-width="1.6"/>'
+        '<polygon points="' + o(500, 170, 254, 192, 49) + '" fill="none" stroke="#B8902E" stroke-width=".9" opacity=".55"/>'
+        + gemas +
+        # textos: UFC em cima, BMF grande em ouro com relevo, CAMPEÃO embaixo
+        '<line x1="446" y1="108" x2="470" y2="108" stroke="#B8902E" stroke-width="1.6"/>'
+        '<line x1="530" y1="108" x2="554" y2="108" stroke="#B8902E" stroke-width="1.6"/>'
+        '<text x="500" y="113" text-anchor="middle" class="bMini">UFC</text>'
+        '<g filter="url(#bRelevo)"><text x="500" y="214" text-anchor="middle" class="bBMF">BMF</text></g>'
+        '<text x="500" y="214" text-anchor="middle" class="bBMF bFio">BMF</text>'
+        '<line x1="432" y1="236" x2="568" y2="236" stroke="#B8902E" stroke-width="1" opacity=".7"/>'
+        '<text x="500" y="254" text-anchor="middle" class="bMini">CAMPE&#195;O</text>'
+        # reflexo de luz que passa pelas placas de tempos em tempos
+        '<g clip-path="url(#bClip)"><g transform="skewX(-22)">'
+        '<rect x="120" y="0" width="70" height="340" fill="url(#bBrilho)">'
+        '<animate attributeName="x" values="120;980;980" keyTimes="0;.32;1" dur="5s" repeatCount="indefinite"/>'
+        '</rect></g></g>'
+        '</svg>'
+    )
+
+CINTO_BMF = _cinto_bmf_svg()
+
+_ESP_CSS = """
+@import url('https://fonts.googleapis.com/css2?family=Anton&family=Oswald:wght@400;500;600&family=Inter:wght@400;600&family=JetBrains+Mono:wght@500;700&display=swap');
+:root{--bg:#04060C;--b:#3D7BFF;--b2:#8FB3FF;--b3:#1B3F9E;--tx:#fff;--mu:#8590A8;
+  --vidro:rgba(143,179,255,.045);--fio:rgba(143,179,255,.13)}
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{background:var(--bg);color:var(--tx);font-family:'Inter',sans-serif;overflow:hidden}
 .wrap{position:relative;width:100%;height:__H__px;overflow:hidden;background:var(--bg)}
-/* fundo: brilho verde-amarelo, grade técnica e grão */
+/* fundo: luz azul de arena, grade técnica e grão */
 .bg{position:absolute;inset:0;pointer-events:none;
   background:
-    radial-gradient(60% 22% at 50% 0%,rgba(255,212,0,.20),transparent 70%),
-    radial-gradient(55% 18% at 15% 30%,rgba(0,210,106,.16),transparent 70%),
-    radial-gradient(55% 18% at 85% 32%,rgba(255,212,0,.12),transparent 70%),
-    radial-gradient(70% 16% at 50% 62%,rgba(0,210,106,.10),transparent 70%)}
-.grade{position:absolute;inset:0;pointer-events:none;opacity:.55;
-  background-image:linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px),
-    linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px);
+    radial-gradient(48% 14% at 50% 0%,rgba(61,123,255,.30),transparent 75%),
+    radial-gradient(60% 18% at 50% 40%,rgba(27,63,158,.22),transparent 75%),
+    radial-gradient(70% 14% at 50% 70%,rgba(61,123,255,.08),transparent 75%)}
+.grade{position:absolute;inset:0;pointer-events:none;opacity:.5;
+  background-image:linear-gradient(rgba(143,179,255,.045) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(143,179,255,.045) 1px,transparent 1px);
   background-size:44px 44px;
-  -webkit-mask-image:linear-gradient(180deg,#000 0,rgba(0,0,0,.6) 40%,transparent 92%);
-          mask-image:linear-gradient(180deg,#000 0,rgba(0,0,0,.6) 40%,transparent 92%)}
+  -webkit-mask-image:linear-gradient(180deg,#000 0,rgba(0,0,0,.55) 35%,transparent 90%);
+          mask-image:linear-gradient(180deg,#000 0,rgba(0,0,0,.55) 35%,transparent 90%)}
 .grao{position:absolute;inset:0;pointer-events:none;opacity:.10;mix-blend-mode:overlay;
   background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")}
 .col{position:relative;max-width:620px;margin:0 auto}
 
 /* topo */
 .top{height:58px;display:flex;align-items:center;justify-content:space-between;padding:0 18px}
-.pill{font:700 12px 'JetBrains Mono',monospace;letter-spacing:.08em;color:#000;background:var(--am);
-  padding:5px 9px;border-radius:3px;white-space:nowrap;flex:none}
+.pill{font:700 12px 'JetBrains Mono',monospace;letter-spacing:.08em;color:#fff;background:var(--b);
+  padding:5px 9px;border-radius:3px;white-space:nowrap;flex:none;box-shadow:0 0 18px rgba(61,123,255,.45)}
 .meta{font:500 11px 'JetBrains Mono',monospace;letter-spacing:.12em;color:var(--mu);text-transform:uppercase;white-space:nowrap;margin-left:12px}
 @media (max-width:480px){.meta .longo{display:none}}
-.vivo{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--vd);margin-right:7px;
-  box-shadow:0 0 0 0 rgba(0,210,106,.6);animation:pulso 1.8s infinite}
+.vivo{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--b2);margin-right:7px;animation:pulso 1.8s infinite}
 
-/* capa */
-.capa{height:236px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:0 16px}
-.kick{display:flex;align-items:center;gap:10px;font:600 11px 'Oswald',sans-serif;letter-spacing:.42em;color:var(--am);text-transform:uppercase}
-.kick i{display:block;width:26px;height:2px;background:linear-gradient(90deg,var(--vd),var(--am))}
-.kick i:last-child{background:linear-gradient(90deg,var(--am),var(--vd))}
-h1{font-family:'Anton',sans-serif;font-weight:400;line-height:.9;letter-spacing:.01em;margin:10px 0 8px;
-  font-size:min(74px,16.5vw);text-transform:uppercase}
-h1 .b{display:block;background:linear-gradient(92deg,var(--am2) 0%,var(--am) 40%,var(--vd) 100%);
-  -webkit-background-clip:text;background-clip:text;color:transparent;
-  filter:drop-shadow(0 6px 26px rgba(255,212,0,.25))}
-.sub{font:400 13.5px/1.45 'Inter',sans-serif;color:#C9CDD3;max-width:440px}
+/* cinturão em destaque: o único dourado da página */
+.trofeu{height:360px;position:relative;text-align:center}
+.foco{position:absolute;left:50%;top:-58px;width:760px;height:360px;transform:translateX(-50%);pointer-events:none;
+  background:linear-gradient(180deg,rgba(143,179,255,.20),rgba(61,123,255,.06) 55%,transparent);
+  clip-path:polygon(41% 0,59% 0,92% 100%,8% 100%);filter:blur(6px)}
+.halo{position:absolute;left:50%;top:150px;width:520px;height:150px;transform:translate(-50%,-50%);pointer-events:none;
+  background:radial-gradient(closest-side,rgba(232,190,90,.30),rgba(232,190,90,.06) 60%,transparent)}
+.chao2{position:absolute;left:50%;top:232px;width:440px;height:34px;transform:translateX(-50%);pointer-events:none;
+  background:radial-gradient(closest-side,rgba(61,123,255,.45),transparent);filter:blur(4px)}
+.kick{position:relative;display:flex;align-items:center;justify-content:center;gap:10px;height:22px;
+  font:600 11px 'Oswald',sans-serif;letter-spacing:.42em;color:var(--b2);text-transform:uppercase}
+.kick i{display:block;width:26px;height:1px;background:linear-gradient(90deg,transparent,var(--b2))}
+.kick i:last-child{background:linear-gradient(90deg,var(--b2),transparent)}
+.cintobox{position:relative;height:200px;margin-top:6px;overflow:visible}
+.cinto{position:absolute;left:50%;top:0;height:200px;width:auto;transform:translateX(-50%);
+  animation:flutua 6s ease-in-out infinite}
+.bMini{font:600 15px 'Oswald',sans-serif;letter-spacing:.34em;fill:#E9C766}
+.bLat{font:400 30px 'Anton',sans-serif;letter-spacing:.04em;fill:#E9C766}
+.bBMF{font:400 104px 'Anton',sans-serif;letter-spacing:.03em;fill:url(#bOuroL)}
+.bFio{fill:none;stroke:#FFF4C2;stroke-width:.8;opacity:.55}
+.tit{position:relative;font-family:'Anton',sans-serif;font-weight:400;text-transform:uppercase;line-height:1;
+  font-size:min(46px,10.6vw);letter-spacing:.02em;margin-top:14px;white-space:nowrap}
+.tit em{font-style:normal;color:var(--b2);text-shadow:0 0 28px rgba(61,123,255,.55)}
+.sub{position:relative;font:400 13.5px/1.5 'Inter',sans-serif;color:#B7BFD0;max-width:450px;margin:10px auto 0;padding:0 18px}
 .sub b{color:#fff;font-weight:600}
 
 /* blocos de luta */
-.tagrow{display:flex;justify-content:center;gap:8px;flex-wrap:nowrap;height:26px}
+.tagrow{display:flex;justify-content:center;gap:8px;height:26px}
 .tag{font:600 10.5px 'Oswald',sans-serif;letter-spacing:.2em;text-transform:uppercase;padding:5px 10px;border-radius:2px;white-space:nowrap}
-.t-am{background:var(--am);color:#000}
-.t-vd{background:var(--vd);color:#00150A}
-.t-ln{color:var(--am);box-shadow:inset 0 0 0 1px rgba(255,212,0,.45)}
+.t-b{background:var(--b);color:#fff}
+.t-ln{color:var(--b2);box-shadow:inset 0 0 0 1px rgba(143,179,255,.42)}
+.t-ln .es{color:#E9C766}
 
 .main{height:536px;padding-top:6px}
 .palco{position:relative;height:262px;margin-top:10px;overflow:hidden}
 .fant{position:absolute;font-family:'Anton',sans-serif;font-size:118px;line-height:1;white-space:nowrap;
-  color:transparent;-webkit-text-stroke:1.4px rgba(255,255,255,.13);text-transform:uppercase;letter-spacing:.02em}
+  color:transparent;-webkit-text-stroke:1.4px rgba(143,179,255,.16);text-transform:uppercase;letter-spacing:.02em}
 .fant.a{top:4px;left:-6px}
 .fant.b{top:112px;right:-6px}
-.risco{position:absolute;inset:0;background:linear-gradient(104deg,transparent 49.7%,rgba(255,212,0,.75) 50%,transparent 50.3%);
+.risco{position:absolute;inset:0;background:linear-gradient(104deg,transparent 49.7%,rgba(143,179,255,.8) 50%,transparent 50.3%);
   -webkit-mask-image:linear-gradient(180deg,transparent,#000 25%,#000 70%,transparent);
           mask-image:linear-gradient(180deg,transparent,#000 25%,#000 70%,transparent)}
+.luz{position:absolute;inset:0;background:
+  radial-gradient(40% 55% at 20% 60%,rgba(27,63,158,.55),transparent 70%),
+  radial-gradient(40% 55% at 80% 60%,rgba(61,123,255,.35),transparent 70%)}
 .lado{position:absolute;bottom:0;width:60%;height:100%;overflow:hidden}
 .lado.a{left:-6%;-webkit-mask-image:linear-gradient(90deg,#000 70%,transparent);mask-image:linear-gradient(90deg,#000 70%,transparent);
-  animation:entraE .9s cubic-bezier(.2,.8,.2,1) both .15s}
+  animation:entraE .9s cubic-bezier(.2,.8,.2,1) both .2s}
 .lado.b{right:-6%;-webkit-mask-image:linear-gradient(270deg,#000 70%,transparent);mask-image:linear-gradient(270deg,#000 70%,transparent);
-  animation:entraD .9s cubic-bezier(.2,.8,.2,1) both .15s}
+  animation:entraD .9s cubic-bezier(.2,.8,.2,1) both .2s}
 .lado img{position:absolute;bottom:0;left:50%;height:250px;width:auto;transform:translateX(-50%)}
-.lado.a img{filter:drop-shadow(-10px 0 28px rgba(0,210,106,.45)) saturate(1.05)}
-.lado.b img{filter:drop-shadow(10px 0 28px rgba(255,212,0,.40)) saturate(1.05)}
+.lado.a img{filter:drop-shadow(-10px 0 26px rgba(61,123,255,.45))}
+.lado.b img{filter:drop-shadow(10px 0 26px rgba(143,179,255,.40))}
 .ini{position:absolute;bottom:30px;left:50%;transform:translateX(-50%);width:150px;height:150px;border-radius:50%;
   display:flex;align-items:center;justify-content:center;font:400 54px 'Anton',sans-serif;color:#fff;
-  background:radial-gradient(circle at 50% 35%,#22262C,#0B0D10);box-shadow:inset 0 0 0 2px var(--fio)}
+  background:radial-gradient(circle at 50% 35%,#1A2236,#080B14);box-shadow:inset 0 0 0 2px var(--fio)}
 .chao{position:absolute;left:0;right:0;bottom:0;height:70px;background:linear-gradient(180deg,transparent,var(--bg))}
 .vs{position:absolute;left:50%;top:132px;transform:translate(-50%,-50%);width:66px;height:66px;border-radius:50%;
-  display:flex;align-items:center;justify-content:center;font:400 24px 'Anton',sans-serif;letter-spacing:.04em;color:#000;
-  background:linear-gradient(135deg,var(--am2),var(--am) 45%,var(--vd));
-  box-shadow:0 0 0 6px rgba(5,6,7,.85),0 0 40px rgba(255,212,0,.55);animation:bate 2.4s ease-in-out infinite;z-index:3}
+  display:flex;align-items:center;justify-content:center;font:400 24px 'Anton',sans-serif;letter-spacing:.04em;color:#fff;
+  background:linear-gradient(135deg,var(--b2),var(--b) 50%,var(--b3));
+  box-shadow:0 0 0 6px rgba(4,6,12,.85),0 0 40px rgba(61,123,255,.6);animation:bate 2.4s ease-in-out infinite;z-index:3}
 
 .nomes{display:flex;justify-content:space-between;gap:12px;height:86px;padding:0 18px;margin-top:4px}
 .nm{width:50%;min-width:0}
@@ -1258,8 +1410,7 @@ h1 .b{display:block;background:linear-gradient(92deg,var(--am2) 0%,var(--am) 40%
 .pn img{height:13px;width:auto;border-radius:2px;box-shadow:0 0 0 1px rgba(255,255,255,.15)}
 .sn{font-family:'Anton',sans-serif;text-transform:uppercase;line-height:1.02;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
   font-size:min(38px,9.6vw);margin-top:2px}
-.ap{font:600 12px 'Oswald',sans-serif;letter-spacing:.18em;text-transform:uppercase;color:var(--am);height:16px;margin-top:2px}
-.nm.a .ap{color:var(--vd2)}
+.ap{font:600 12px 'Oswald',sans-serif;letter-spacing:.18em;text-transform:uppercase;color:var(--b2);height:16px;margin-top:2px}
 
 /* tale of the tape */
 .fita{margin:8px 16px 0;border-top:1px solid var(--fio)}
@@ -1267,32 +1418,31 @@ h1 .b{display:block;background:linear-gradient(92deg,var(--am2) 0%,var(--am) 40%
 .lin .v{font:700 17px 'JetBrains Mono',monospace;color:#fff}
 .lin .v.b{text-align:right}
 .lin .r{font:600 9.5px 'Oswald',sans-serif;letter-spacing:.26em;color:var(--mu);text-align:center;text-transform:uppercase}
-.barra{height:3px;border-radius:2px;margin-top:6px;background:rgba(255,255,255,.07);overflow:hidden}
-.barra i{display:block;height:100%;border-radius:2px}
-.v.a .barra i{background:linear-gradient(90deg,var(--vd),var(--vd2))}
+.barra{height:3px;border-radius:2px;margin-top:6px;background:rgba(143,179,255,.08);overflow:hidden}
+.barra i{display:block;height:100%;border-radius:2px;background:linear-gradient(90deg,var(--b3),var(--b))}
 .v.b .barra{transform:scaleX(-1)}
-.v.b .barra i{background:linear-gradient(90deg,var(--am),var(--am2))}
+.v.b .barra i{background:linear-gradient(90deg,var(--b),var(--b2))}
 .forma{display:flex;gap:5px}
 .v.b .forma{justify-content:flex-end}
 .forma span{width:22px;height:22px;border-radius:3px;display:flex;align-items:center;justify-content:center;
   font:700 11px 'JetBrains Mono',monospace}
-.fV{background:rgba(0,210,106,.16);color:var(--vd2);box-shadow:inset 0 0 0 1px rgba(0,210,106,.45)}
-.fD{background:rgba(255,72,72,.13);color:#FF6B6B;box-shadow:inset 0 0 0 1px rgba(255,72,72,.40)}
-.fN{background:rgba(255,255,255,.06);color:var(--mu);box-shadow:inset 0 0 0 1px var(--fio)}
+.fV{background:var(--b);color:#fff}
+.fD{background:transparent;color:#5D6780;box-shadow:inset 0 0 0 1px rgba(143,179,255,.18)}
+.fN{background:transparent;color:var(--mu);box-shadow:inset 0 0 0 1px rgba(143,179,255,.18)}
 
 /* co-main: placa de vidro */
 .co{height:366px;padding:0 14px}
-.vidro{height:100%;border-radius:14px;padding:16px 4px 0;background:linear-gradient(180deg,rgba(255,255,255,.055),rgba(255,255,255,.015));
-  box-shadow:inset 0 0 0 1px var(--fio),0 30px 60px -30px rgba(0,0,0,.8);backdrop-filter:blur(8px);position:relative;overflow:hidden}
-.vidro::before{content:"";position:absolute;left:0;right:0;top:0;height:2px;background:linear-gradient(90deg,var(--vd),var(--am),var(--vd))}
+.vidro{height:100%;border-radius:14px;padding:16px 4px 0;background:linear-gradient(180deg,rgba(143,179,255,.07),rgba(143,179,255,.015));
+  box-shadow:inset 0 0 0 1px var(--fio),0 30px 60px -30px rgba(0,0,0,.8);position:relative;overflow:hidden}
+.vidro::before{content:"";position:absolute;left:0;right:0;top:0;height:2px;background:linear-gradient(90deg,transparent,var(--b),var(--b2),var(--b),transparent)}
 .duelo{display:grid;grid-template-columns:1fr 44px 1fr;align-items:start;height:160px;margin-top:12px;padding:0 10px}
 .lut{display:flex;flex-direction:column;align-items:center;min-width:0}
 .foto{width:94px;height:94px;border-radius:50%;overflow:hidden;position:relative;
-  background:radial-gradient(circle at 50% 30%,#1E2228,#0A0C0F)}
+  background:radial-gradient(circle at 50% 30%,#18203A,#070A12)}
 .foto img{position:absolute;bottom:-4px;left:50%;height:118px;width:auto;transform:translateX(-50%)}
 .foto .ini2{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:400 34px 'Anton',sans-serif}
-.lut.a .foto{box-shadow:0 0 0 2px var(--vd),0 0 26px rgba(0,210,106,.35)}
-.lut.b .foto{box-shadow:0 0 0 2px var(--am),0 0 26px rgba(255,212,0,.35)}
+.lut.a .foto{box-shadow:0 0 0 2px var(--b),0 0 26px rgba(61,123,255,.4)}
+.lut.b .foto{box-shadow:0 0 0 2px var(--b2),0 0 26px rgba(143,179,255,.35)}
 .lut .sn{font-size:min(26px,6.6vw);margin-top:9px;max-width:100%;text-align:center}
 .lut .ap{text-align:center;height:14px;font-size:11px}
 .mini-vs{font:400 20px 'Anton',sans-serif;color:var(--mu);text-align:center;padding-top:36px}
@@ -1301,14 +1451,14 @@ h1 .b{display:block;background:linear-gradient(92deg,var(--am2) 0%,var(--am) 40%
 
 /* letreiro */
 .letreiro{height:46px;margin-top:22px;display:flex;align-items:center;border-top:1px solid var(--fio);border-bottom:1px solid var(--fio);
-  background:rgba(255,255,255,.02);overflow:hidden;position:relative}
-.letreiro .rot{flex:none;height:100%;display:flex;align-items:center;padding:0 12px;background:var(--am);color:#000;
+  background:rgba(143,179,255,.025);overflow:hidden;position:relative}
+.letreiro .rot{flex:none;height:100%;display:flex;align-items:center;padding:0 20px 0 12px;background:var(--b);color:#fff;
   font:600 11px 'Oswald',sans-serif;letter-spacing:.22em;text-transform:uppercase;z-index:2;
-  clip-path:polygon(0 0,100% 0,calc(100% - 10px) 100%,0 100%);padding-right:20px}
+  clip-path:polygon(0 0,100% 0,calc(100% - 10px) 100%,0 100%)}
 .trilho{display:flex;white-space:nowrap;animation:corre 38s linear infinite}
-.trilho span{font:600 13px 'Oswald',sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#D7DAE0;padding:0 16px}
-.trilho span b{color:var(--am);font-weight:600;margin:0 6px}
-.trilho span i{color:var(--vd);font-style:normal;margin-left:16px}
+.trilho span{font:600 13px 'Oswald',sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#C9D2E6;padding:0 16px}
+.trilho span b{color:var(--b2);font-weight:600;margin:0 6px}
+.trilho span i{color:var(--b);font-style:normal;margin-left:16px}
 
 /* contagem */
 .conta{height:96px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px}
@@ -1318,7 +1468,7 @@ h1 .b{display:block;background:linear-gradient(92deg,var(--am2) 0%,var(--am) 40%
 .dig b{display:block;font:700 22px 'JetBrains Mono',monospace;color:#fff;line-height:1.1}
 .dig small{display:block;font:500 8.5px 'Oswald',sans-serif;letter-spacing:.22em;color:var(--mu)}
 .fechado{font:400 26px 'Anton',sans-serif;letter-spacing:.04em;text-transform:uppercase;color:#fff}
-.fechado span{color:var(--am)}
+.fechado span{color:var(--b2)}
 
 /* entrada */
 .sobe{animation:sobe .8s cubic-bezier(.2,.8,.2,1) both}
@@ -1326,13 +1476,14 @@ h1 .b{display:block;background:linear-gradient(92deg,var(--am2) 0%,var(--am) 40%
 @keyframes sobe{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
 @keyframes entraE{from{opacity:0;transform:translateX(-40px)}to{opacity:1;transform:none}}
 @keyframes entraD{from{opacity:0;transform:translateX(40px)}to{opacity:1;transform:none}}
-@keyframes bate{0%,100%{box-shadow:0 0 0 6px rgba(5,6,7,.85),0 0 32px rgba(255,212,0,.45)}50%{box-shadow:0 0 0 6px rgba(5,6,7,.85),0 0 56px rgba(255,212,0,.75)}}
-@keyframes pulso{0%{box-shadow:0 0 0 0 rgba(0,210,106,.6)}70%{box-shadow:0 0 0 8px rgba(0,210,106,0)}100%{box-shadow:0 0 0 0 rgba(0,210,106,0)}}
+@keyframes flutua{0%,100%{transform:translate(-50%,0)}50%{transform:translate(-50%,-4px)}}
+@keyframes bate{0%,100%{box-shadow:0 0 0 6px rgba(4,6,12,.85),0 0 30px rgba(61,123,255,.45)}50%{box-shadow:0 0 0 6px rgba(4,6,12,.85),0 0 56px rgba(61,123,255,.8)}}
+@keyframes pulso{0%{box-shadow:0 0 0 0 rgba(143,179,255,.6)}70%{box-shadow:0 0 0 8px rgba(143,179,255,0)}100%{box-shadow:0 0 0 0 rgba(143,179,255,0)}}
 @keyframes corre{from{transform:translateX(0)}to{transform:translateX(-50%)}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 """
 
-def hero_noite_br(lutas: "pd.DataFrame", cfg: dict, tema: dict) -> tuple:
+def hero_especial(lutas: "pd.DataFrame", cfg: dict, tema: dict) -> tuple:
     """Devolve (html, altura) do hero especial. Sem lutas, cai no hero do cinturão."""
     import html as _h
     if lutas is None or lutas.empty:
@@ -1355,7 +1506,7 @@ def hero_noite_br(lutas: "pd.DataFrame", cfg: dict, tema: dict) -> tuple:
         rec = fmt_cartel(row.get(f"rec_{k}", ""))
         vit = int(rec.split("-")[0]) if rec and rec.split("-")[0].isdigit() else 0
         return {
-            "nome": nome, "pn": partes(nome)[0], "sn": partes(nome)[1],
+            "pn": partes(nome)[0], "sn": partes(nome)[1],
             "ap": APELIDOS.get(_norm_nome(nome), ""), "ini": iniciais(nome),
             "foto": str(row.get(f"foto_{k}", "") or ""), "band": str(row.get(f"band_{k}", "") or ""),
             "rec": rec or "—", "vit": vit, "idade": fmt_idade(row.get(f"nasc_{k}", "")).replace(" anos", "") or "—",
@@ -1383,6 +1534,19 @@ def hero_noite_br(lutas: "pd.DataFrame", cfg: dict, tema: dict) -> tuple:
         band = f'<img src="{e(x["band"])}" alt="">' if x["band"] else ""
         return f'<div class="pn">{"" if direita else band}{e(x["pn"])}{band if direita else ""}</div>'
 
+    def ap_html(x):
+        return f'“{e(x["ap"])}”' if x["ap"] else ""
+
+    # ── o cinturão em destaque ──
+    trofeu = f"""
+<section class="trofeu col sobe d2">
+  <div class="foco"></div><div class="halo"></div><div class="chao2"></div>
+  <div class="kick"><i></i>{e(info.get('kicker', 'Valendo o cinturão'))}<i></i></div>
+  <div class="cintobox">{CINTO_BMF}</div>
+  <div class="tit">{info.get('titulo_html', '')}</div>
+  <p class="sub">{info.get('sub_html', '')}</p>
+</section>"""
+
     # ── luta principal ──
     m = lt.iloc[0]
     a, b = lado(m, 1), lado(m, 2)
@@ -1391,8 +1555,9 @@ def hero_noite_br(lutas: "pd.DataFrame", cfg: dict, tema: dict) -> tuple:
                 else f'<div class="ini">{e(x["ini"])}</div>')
     principal = f"""
 <section class="main col sobe d3">
-  <div class="tagrow"><span class="tag t-am">Luta principal</span><span class="tag t-ln">{e(info.get('main_tag', 'Main event · 5 rounds'))}</span></div>
+  <div class="tagrow"><span class="tag t-b">Luta principal</span><span class="tag t-ln">{info.get('main_tag_html', 'Main event · 5 rounds')}</span></div>
   <div class="palco">
+    <div class="luz"></div>
     <div class="fant a">{e(a['sn'])}</div><div class="fant b">{e(b['sn'])}</div>
     <div class="risco"></div>
     <div class="lado a">{foto_grande(a)}</div>
@@ -1401,8 +1566,8 @@ def hero_noite_br(lutas: "pd.DataFrame", cfg: dict, tema: dict) -> tuple:
     <div class="vs">VS</div>
   </div>
   <div class="nomes">
-    <div class="nm a">{pn_html(a)}<div class="sn">{e(a['sn'])}</div><div class="ap">{('“' + e(a['ap']) + '”') if a['ap'] else ''}</div></div>
-    <div class="nm b">{pn_html(b, True)}<div class="sn">{e(b['sn'])}</div><div class="ap">{('“' + e(b['ap']) + '”') if b['ap'] else ''}</div></div>
+    <div class="nm a">{pn_html(a)}<div class="sn">{e(a['sn'])}</div><div class="ap">{ap_html(a)}</div></div>
+    <div class="nm b">{pn_html(b, True)}<div class="sn">{e(b['sn'])}</div><div class="ap">{ap_html(b)}</div></div>
   </div>
   {fita(a, b)}
 </section>"""
@@ -1417,11 +1582,11 @@ def hero_noite_br(lutas: "pd.DataFrame", cfg: dict, tema: dict) -> tuple:
                     else f'<div class="ini2">{e(x["ini"])}</div>')
         comain = f"""
 <section class="co col sobe d4"><div class="vidro">
-  <div class="tagrow"><span class="tag t-vd">Co-main</span><span class="tag t-ln">{e(info.get('co_tag', 'Co-main event'))}</span></div>
+  <div class="tagrow"><span class="tag t-b">Co-main</span><span class="tag t-ln">{e(info.get('co_tag', 'Co-main event'))}</span></div>
   <div class="duelo">
-    <div class="lut a"><div class="foto">{foto_peq(ca)}</div><div class="sn">{e(ca['sn'])}</div><div class="ap">{('“' + e(ca['ap']) + '”') if ca['ap'] else ''}</div></div>
+    <div class="lut a"><div class="foto">{foto_peq(ca)}</div><div class="sn">{e(ca['sn'])}</div><div class="ap">{ap_html(ca)}</div></div>
     <div class="mini-vs">VS</div>
-    <div class="lut b"><div class="foto">{foto_peq(cb)}</div><div class="sn">{e(cb['sn'])}</div><div class="ap">{('“' + e(cb['ap']) + '”') if cb['ap'] else ''}</div></div>
+    <div class="lut b"><div class="foto">{foto_peq(cb)}</div><div class="sn">{e(cb['sn'])}</div><div class="ap">{ap_html(cb)}</div></div>
   </div>
   {fita(ca, cb)}
 </div></section>"""
@@ -1450,17 +1615,12 @@ def hero_noite_br(lutas: "pd.DataFrame", cfg: dict, tema: dict) -> tuple:
     else:
         conta = '<div class="fechado">Palpites <span>abertos</span> · crava aí ↓</div>'
 
-    H = 58 + 236 + 536 + (366 if comain else 0) + (68 if letreiro else 0) + 96 + 14
-    t1, t2 = info.get("titulo", ("Noite", "Brasileira"))
+    H = 58 + 360 + 536 + (366 if comain else 0) + (68 if letreiro else 0) + 96 + 14
     corpo = f"""
 <div class="wrap"><div class="bg"></div><div class="grade"></div><div class="grao"></div>
 <header class="top col sobe d1"><span class="pill">{e(info.get('evento', 'UFC'))}</span>
   <span class="meta"><span class="vivo"></span>{e(info.get('data', ''))}<span class="longo">{e(info.get('local', ''))}</span></span></header>
-<section class="capa col sobe d2">
-  <div class="kick"><i></i>{e(info.get('kicker', 'Edição especial'))}<i></i></div>
-  <h1>{e(t1)}<span class="b">{e(t2)}</span></h1>
-  <p class="sub">{info.get('sub_html', '')}</p>
-</section>
+{trofeu}
 {principal}
 {comain}
 {letreiro}
@@ -1483,7 +1643,7 @@ def hero_noite_br(lutas: "pd.DataFrame", cfg: dict, tema: dict) -> tuple:
   tick();
 }})();
 </script>"""
-    return "<style>" + _NBR_CSS.replace("__H__", str(H)) + "</style>" + corpo, H
+    return "<style>" + _ESP_CSS.replace("__H__", str(H)) + "</style>" + corpo, H
 
 
 THEMES = {
@@ -1997,77 +2157,85 @@ div[data-testid="stButton"]>button:hover{
 .rk-bar-fill{background:linear-gradient(90deg,#8A6A16,#6E5418)!important}
 """,
     },
-    "noitebr": {
-        "label": "Especial · Noite Brasileira (UFC 335)",
-        # preto profundo + verde e amarelo neon. O "vermelho" do app vira verde,
-        # o "ouro" vira amarelo. Hero montado do banco (hero_noite_br).
-        "accent": "#00D26A", "accent_bright": "#2BF08A", "accent_dark": "#008A45",
-        "gold": "#FFD400", "gold_bright": "#FFE45C", "gold_dark": "#B89400",
-        "bg": "#050607", "bg_dark": "#050607", "surface": "#0D0F12", "surface_2": "#14171B",
-        "border": "#1F242A", "text": "#ffffff", "muted": "#8A9099",
+    "especial": {
+        "label": "Especial · UFC 335 · Cinturão BMF",
+        # uma cor base só: azul-noite/elétrico em tudo. O "vermelho" e o "ouro" do
+        # app viram tons do mesmo azul; o único dourado da página é o cinturão BMF
+        # do hero (hero_especial), que assim vira o ponto de maior contraste.
+        "accent": "#3D7BFF", "accent_bright": "#8FB3FF", "accent_dark": "#1B3F9E",
+        "gold": "#5B8FFF", "gold_bright": "#A9C4FF", "gold_dark": "#2A5BD7",
+        "bg": "#04060C", "bg_dark": "#04060C", "surface": "#0A0F1C", "surface_2": "#101729",
+        "border": "#1A2440", "text": "#ffffff", "muted": "#8590A8",
         "hero_glow": "rgba(0,0,0,0)",
-        "hero_bg": "#050607",
+        "hero_bg": "#04060C",
         "ghost_l": "", "ghost_l_size": "0", "ghost_l_op": "0",
         "ghost_r": "", "ghost_r_size": "0", "ghost_r_op": "0",
         "ghost_c": "", "ghost_c_size": "0", "ghost_c_op": "0",
         "brand": "Ultimate Fighting Championship",
-        "title_a": "Noite", "title_b": "Brasileira",
+        "title_a": "Cinturão", "title_b": "BMF",
         "title_sub": "Bolão UVR",
-        "subtitle": "O cinturão BMF fica no Brasil",
+        "subtitle": "Quem cravar mais leva a noite",
         "badge": "UFC 335",
         "venue": "", "date": "",
-        "hero_art": hero_noite_br,
+        "hero_art": hero_especial,
         "hero_info": {
             "evento": "UFC 335",
             "data": "12 dez · Las Vegas",
             "local": " · T-Mobile Arena",
-            "kicker": "Edição especial",
-            "titulo": ("Noite", "Brasileira"),
-            "sub_html": "Oliveira e Lopes decidem o <b>cinturão BMF</b>, e Poatan volta ao octógono. "
-                        "Três brasileiros nas duas lutas principais.",
-            "main_tag": "Cinturão BMF · 5 rounds",
+            "kicker": "Valendo o cinturão",
+            "titulo_html": "O mais <em>brabo</em> do UFC",
+            "sub_html": "Oliveira defende o <b>cinturão BMF</b> contra Diego Lopes. "
+                        "No co-main, Poatan encara Pavlovich em cinco rounds.",
+            "main_tag_html": '<span class="es">★</span> Valendo o BMF · 5 rounds',
             "co_tag": "Peso-pesado · 5 rounds",
         },
         "hero_full": True,
-        "sel_a": "rgba(255,212,0,.16)", "sel_b": "rgba(0,210,106,.05)",
-        "sel_glow": "rgba(255,212,0,.28)", "sel_leg": "#FFE45C",
+        "sel_a": "rgba(61,123,255,.18)", "sel_b": "rgba(27,63,158,.06)",
+        "sel_glow": "rgba(61,123,255,.30)", "sel_leg": "#A9C4FF",
         "pick": {
-            "borda_sel": "#FFD400", "foto_bd_sel": "#FFD400", "hover": "#FFD400",
-            "glow_sel": "0 0 0 1px #FFD400,0 10px 30px rgba(255,212,0,.22)",
-            "chk": "linear-gradient(135deg,#FFE45C,#FFD400 50%,#00D26A)", "chk_txt": "#000",
+            "borda_sel": "#3D7BFF", "foto_bd_sel": "#3D7BFF", "hover": "#8FB3FF",
+            "glow_sel": "0 0 0 1px #3D7BFF,0 10px 30px rgba(61,123,255,.28)",
+            "chk": "linear-gradient(135deg,#8FB3FF,#3D7BFF 55%,#1B3F9E)", "chk_txt": "#fff",
+            "idade": "#8FB3FF", "idade_sel": "#C9DAFF",
         },
         "extra_css": """
-/* ═══ NOITE BRASILEIRA — hero vem de hero_noite_br; preto + verde/amarelo neon ═══ */
-html,body,[data-testid="stAppViewContainer"]{background:#050607!important}
+/* ═══ ESPECIAL (UFC 335) — hero vem de hero_especial; tudo num azul só ═══ */
+html,body,[data-testid="stAppViewContainer"]{background:#04060C!important}
 [data-testid="stTab"] p{font-family:'Oswald',sans-serif!important;letter-spacing:.12em!important;text-transform:uppercase}
-[data-testid="stTab"][aria-selected="true"],[data-testid="stTab"][aria-selected="true"] p{color:#FFD400!important}
-[data-testid="stTabs"] .react-aria-SelectionIndicator{background:linear-gradient(90deg,#00D26A,#FFD400)!important;height:3px!important}
+[data-testid="stTab"][aria-selected="true"],[data-testid="stTab"][aria-selected="true"] p{color:#8FB3FF!important}
+[data-testid="stTabs"] .react-aria-SelectionIndicator{background:#3D7BFF!important;height:3px!important;
+  box-shadow:0 0 12px rgba(61,123,255,.7)}
 .section-title{color:#fff;letter-spacing:.1em;border-bottom:none!important;padding-bottom:0!important}
 .section-title::after{content:"";display:block;width:52px;height:3px;margin-top:8px;
-  background:linear-gradient(90deg,#00D26A,#FFD400)}
-.admin-section{color:#FFD400}
+  background:linear-gradient(90deg,#3D7BFF,#8FB3FF)}
+.admin-section{color:#8FB3FF}
 
-.pick-tag{background:#14171B!important;color:#C9CDD3!important;box-shadow:inset 0 0 0 1px #2A3038}
-.pick-tag.main{background:#FFD400!important;color:#000!important;box-shadow:none}
-.pick-tag.co-main{background:#00D26A!important;color:#00150A!important;box-shadow:none}
-.pick-tag.prelim{background:transparent!important;color:#8A9099!important}
-[class*="st-key-pk"] div[data-testid="stButton"]>button::after{color:#000!important}
+.pick-tag{background:#101729!important;color:#B7BFD0!important;box-shadow:inset 0 0 0 1px #1F2B4D}
+.pick-tag.main{background:#3D7BFF!important;color:#fff!important;box-shadow:0 0 14px rgba(61,123,255,.45)}
+.pick-tag.co-main{background:transparent!important;color:#8FB3FF!important;box-shadow:inset 0 0 0 1px #3D7BFF}
+.pick-tag.prelim{background:transparent!important;color:#8590A8!important}
 
-.rank-table{border-color:#1F242A!important}
-.rank-table th{background:#0B0D10!important;color:#FFD400!important;border-bottom:2px solid #00D26A!important;letter-spacing:.16em}
-.rank-table tr.top-1 td{color:#FFE45C;background:rgba(255,212,0,.07);box-shadow:inset 3px 0 0 #FFD400}
-.rank-table td.var-pick{color:#FFD400!important}
+.rank-table{border-color:#1A2440!important}
+.rank-table th{background:#070B16!important;color:#8FB3FF!important;border-bottom:2px solid #3D7BFF!important;letter-spacing:.16em}
+.rank-table td{border-bottom-color:#111A30!important}
+.rank-table tr.top-1 td{color:#C9DAFF;background:rgba(61,123,255,.08);box-shadow:inset 3px 0 0 #3D7BFF}
+.rank-table td.var-pick{color:#8FB3FF!important}
 
-/* botões: amarelo com recorte diagonal, letra preta */
+/* fichas V/D das últimas lutas: iguais às do hero (azul cheio = vitória) */
+.hx-v{color:#fff!important;background:#3D7BFF!important;border-color:#3D7BFF!important}
+.hx-d{color:#5D6780!important;background:transparent!important;border-color:rgba(143,179,255,.22)!important}
+.hx-e,.hx-nc{color:#8590A8!important;background:transparent!important;border-color:rgba(143,179,255,.22)!important}
+
+/* botões: azul com recorte diagonal */
 div[data-testid="stButton"]>button{
-  background:linear-gradient(180deg,#FFE45C,#FFD400 60%,#E0B800)!important;
-  color:#000!important;border:none!important;border-radius:0!important;
+  background:linear-gradient(180deg,#5B8FFF,#3D7BFF 55%,#2A5BD7)!important;
+  color:#fff!important;border:none!important;border-radius:0!important;
   font-family:'Anton',sans-serif!important;letter-spacing:.2em!important;
   clip-path:polygon(10px 0,100% 0,calc(100% - 10px) 100%,0 100%);
 }
-div[data-testid="stButton"]>button:hover{background:#FFE45C!important;box-shadow:0 6px 26px rgba(255,212,0,.45)!important}
-div[data-testid="stTextInput"] input,[data-baseweb="input"] input{border-color:#1F242A!important}
-div[data-testid="stTextInput"] input:focus{border-color:#FFD400!important;box-shadow:0 0 0 1px #FFD400!important}
+div[data-testid="stButton"]>button:hover{background:#5B8FFF!important;box-shadow:0 6px 26px rgba(61,123,255,.5)!important}
+div[data-testid="stTextInput"] input,[data-baseweb="input"] input{border-color:#1A2440!important}
+div[data-testid="stTextInput"] input:focus{border-color:#3D7BFF!important;box-shadow:0 0 0 1px #3D7BFF!important}
 """,
     },
 }
@@ -4742,7 +4910,7 @@ Separador: vírgula `,` ou ponto-e-vírgula `;`. Se omitir o tipo, vira `PRELIM`
             st.caption("A imagem fica disponível depois do primeiro resultado.")
         else:
             # padrão: dourado em evento numerado (temas de cinturão), preto no resto
-            numerado = str(cfg_adm.get("tema") or "") in ("ouro", "cinturao", "numbered")
+            numerado = str(cfg_adm.get("tema") or "") in ("ouro", "cinturao", "numbered", "especial")
             ci1, ci2 = st.columns(2)
             with ci1:
                 estilo_lbl = st.radio("Modelo", ["🏆 Dourado · numerado", "🖤 Preto · Fight Night"],

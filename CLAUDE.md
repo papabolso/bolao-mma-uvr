@@ -88,7 +88,7 @@ Se o `requirements.txt` cair abaixo de 1.39, os botões continuam funcionando ma
 ## Temas
 
 `THEMES` em `app.py`, selecionável no Admin, persistido em `config.tema`.
-Sete: `fightnight`, `ufc`, `dwcs`, `noche`, `numbered`, `cinturao`, `ouro`.
+Oito: `fightnight`, `ufc`, `dwcs`, `noche`, `numbered`, `cinturao`, `ouro`, `noitebr`.
 
 `noche`, `numbered`, `fightnight` e `cinturao` têm `hero_art` — um hero em SVG renderizado por
 `components.html`. `ufc` e `dwcs` ainda usam o hero antigo em CSS.
@@ -112,6 +112,14 @@ Sete: `fightnight`, `ufc`, `dwcs`, `noche`, `numbered`, `cinturao`, `ouro`.
 
 - `noche` usa textura em base64; `numbered` e `fightnight` usam `feTurbulence` procedural (mais leve).
 - `fightnight` funde as bordas no fundo da página (`#08090B`) para o hero não parecer imagem colada.
+
+- `noitebr` (especial UFC 335, "Noite Brasileira"): preto + verde `#00D26A` e amarelo `#FFD400`.
+  **`hero_art` é uma função** (`hero_noite_br(lutas, cfg, tema)` → `(html, altura)`): monta o hero
+  do banco — luta `ordem` 1 num face-off (fotos cortadas e fundidas no centro, sobrenomes vazados
+  gigantes atrás, VS pulsando), `ordem` 2 numa placa de vidro, o resto num letreiro, e contagem até
+  `config.fechamento`. Textos do evento em `hero_info`; apelidos em `APELIDOS`. Altura fixa em px
+  (somada no código): mexeu em altura de seção no CSS, mexe no `H`. Se a função falhar, cai no
+  hero do cinturão. Qualquer tema pode usar `hero_art` função do mesmo jeito.
 
 Fallback de tema é `dwcs` (não `ufc`) — é o que mais roda.
 

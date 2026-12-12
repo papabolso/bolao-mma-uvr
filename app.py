@@ -1163,6 +1163,329 @@ html,body{background:#080706;overflow:hidden}
 </div>"""
 
 
+# ──────────────────────────────────────────────
+# HERO DA NOITE BRASILEIRA (tema "noitebr") — montado a partir do banco
+# Luta principal (ordem 1) e co-main (ordem 2) com foto, bandeira, cartel, idade e
+# forma recente; o resto do card corre num letreiro. Tudo em altura fixa (px):
+# o iframe do components.html não cresce sozinho, então a soma tem que fechar.
+# ──────────────────────────────────────────────
+APELIDOS = {"CHARLES OLIVEIRA": "Do Bronx", "ALEX PEREIRA": "Poatan"}
+
+_NBR_CSS = """
+@import url('https://fonts.googleapis.com/css2?family=Anton&family=Oswald:wght@400;500;600&family=Inter:wght@400;600;800&family=JetBrains+Mono:wght@500;700&display=swap');
+:root{--bg:#050607;--am:#FFD400;--am2:#FFE45C;--vd:#00D26A;--vd2:#2BF08A;--tx:#fff;--mu:#8A9099;
+  --vidro:rgba(255,255,255,.035);--fio:rgba(255,255,255,.09)}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--bg);color:var(--tx);font-family:'Inter',sans-serif;overflow:hidden}
+.wrap{position:relative;width:100%;height:__H__px;overflow:hidden;background:var(--bg)}
+/* fundo: brilho verde-amarelo, grade técnica e grão */
+.bg{position:absolute;inset:0;pointer-events:none;
+  background:
+    radial-gradient(60% 22% at 50% 0%,rgba(255,212,0,.20),transparent 70%),
+    radial-gradient(55% 18% at 15% 30%,rgba(0,210,106,.16),transparent 70%),
+    radial-gradient(55% 18% at 85% 32%,rgba(255,212,0,.12),transparent 70%),
+    radial-gradient(70% 16% at 50% 62%,rgba(0,210,106,.10),transparent 70%)}
+.grade{position:absolute;inset:0;pointer-events:none;opacity:.55;
+  background-image:linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px);
+  background-size:44px 44px;
+  -webkit-mask-image:linear-gradient(180deg,#000 0,rgba(0,0,0,.6) 40%,transparent 92%);
+          mask-image:linear-gradient(180deg,#000 0,rgba(0,0,0,.6) 40%,transparent 92%)}
+.grao{position:absolute;inset:0;pointer-events:none;opacity:.10;mix-blend-mode:overlay;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")}
+.col{position:relative;max-width:620px;margin:0 auto}
+
+/* topo */
+.top{height:58px;display:flex;align-items:center;justify-content:space-between;padding:0 18px}
+.pill{font:700 12px 'JetBrains Mono',monospace;letter-spacing:.08em;color:#000;background:var(--am);
+  padding:5px 9px;border-radius:3px;white-space:nowrap;flex:none}
+.meta{font:500 11px 'JetBrains Mono',monospace;letter-spacing:.12em;color:var(--mu);text-transform:uppercase;white-space:nowrap;margin-left:12px}
+@media (max-width:480px){.meta .longo{display:none}}
+.vivo{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--vd);margin-right:7px;
+  box-shadow:0 0 0 0 rgba(0,210,106,.6);animation:pulso 1.8s infinite}
+
+/* capa */
+.capa{height:236px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:0 16px}
+.kick{display:flex;align-items:center;gap:10px;font:600 11px 'Oswald',sans-serif;letter-spacing:.42em;color:var(--am);text-transform:uppercase}
+.kick i{display:block;width:26px;height:2px;background:linear-gradient(90deg,var(--vd),var(--am))}
+.kick i:last-child{background:linear-gradient(90deg,var(--am),var(--vd))}
+h1{font-family:'Anton',sans-serif;font-weight:400;line-height:.9;letter-spacing:.01em;margin:10px 0 8px;
+  font-size:min(74px,16.5vw);text-transform:uppercase}
+h1 .b{display:block;background:linear-gradient(92deg,var(--am2) 0%,var(--am) 40%,var(--vd) 100%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 6px 26px rgba(255,212,0,.25))}
+.sub{font:400 13.5px/1.45 'Inter',sans-serif;color:#C9CDD3;max-width:440px}
+.sub b{color:#fff;font-weight:600}
+
+/* blocos de luta */
+.tagrow{display:flex;justify-content:center;gap:8px;flex-wrap:nowrap;height:26px}
+.tag{font:600 10.5px 'Oswald',sans-serif;letter-spacing:.2em;text-transform:uppercase;padding:5px 10px;border-radius:2px;white-space:nowrap}
+.t-am{background:var(--am);color:#000}
+.t-vd{background:var(--vd);color:#00150A}
+.t-ln{color:var(--am);box-shadow:inset 0 0 0 1px rgba(255,212,0,.45)}
+
+.main{height:536px;padding-top:6px}
+.palco{position:relative;height:262px;margin-top:10px;overflow:hidden}
+.fant{position:absolute;font-family:'Anton',sans-serif;font-size:118px;line-height:1;white-space:nowrap;
+  color:transparent;-webkit-text-stroke:1.4px rgba(255,255,255,.13);text-transform:uppercase;letter-spacing:.02em}
+.fant.a{top:4px;left:-6px}
+.fant.b{top:112px;right:-6px}
+.risco{position:absolute;inset:0;background:linear-gradient(104deg,transparent 49.7%,rgba(255,212,0,.75) 50%,transparent 50.3%);
+  -webkit-mask-image:linear-gradient(180deg,transparent,#000 25%,#000 70%,transparent);
+          mask-image:linear-gradient(180deg,transparent,#000 25%,#000 70%,transparent)}
+.lado{position:absolute;bottom:0;width:60%;height:100%;overflow:hidden}
+.lado.a{left:-6%;-webkit-mask-image:linear-gradient(90deg,#000 70%,transparent);mask-image:linear-gradient(90deg,#000 70%,transparent);
+  animation:entraE .9s cubic-bezier(.2,.8,.2,1) both .15s}
+.lado.b{right:-6%;-webkit-mask-image:linear-gradient(270deg,#000 70%,transparent);mask-image:linear-gradient(270deg,#000 70%,transparent);
+  animation:entraD .9s cubic-bezier(.2,.8,.2,1) both .15s}
+.lado img{position:absolute;bottom:0;left:50%;height:250px;width:auto;transform:translateX(-50%)}
+.lado.a img{filter:drop-shadow(-10px 0 28px rgba(0,210,106,.45)) saturate(1.05)}
+.lado.b img{filter:drop-shadow(10px 0 28px rgba(255,212,0,.40)) saturate(1.05)}
+.ini{position:absolute;bottom:30px;left:50%;transform:translateX(-50%);width:150px;height:150px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;font:400 54px 'Anton',sans-serif;color:#fff;
+  background:radial-gradient(circle at 50% 35%,#22262C,#0B0D10);box-shadow:inset 0 0 0 2px var(--fio)}
+.chao{position:absolute;left:0;right:0;bottom:0;height:70px;background:linear-gradient(180deg,transparent,var(--bg))}
+.vs{position:absolute;left:50%;top:132px;transform:translate(-50%,-50%);width:66px;height:66px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;font:400 24px 'Anton',sans-serif;letter-spacing:.04em;color:#000;
+  background:linear-gradient(135deg,var(--am2),var(--am) 45%,var(--vd));
+  box-shadow:0 0 0 6px rgba(5,6,7,.85),0 0 40px rgba(255,212,0,.55);animation:bate 2.4s ease-in-out infinite;z-index:3}
+
+.nomes{display:flex;justify-content:space-between;gap:12px;height:86px;padding:0 18px;margin-top:4px}
+.nm{width:50%;min-width:0}
+.nm.b{text-align:right}
+.pn{display:flex;align-items:center;gap:7px;font:500 12px 'Oswald',sans-serif;letter-spacing:.24em;color:var(--mu);text-transform:uppercase;height:18px}
+.nm.b .pn{justify-content:flex-end}
+.pn img{height:13px;width:auto;border-radius:2px;box-shadow:0 0 0 1px rgba(255,255,255,.15)}
+.sn{font-family:'Anton',sans-serif;text-transform:uppercase;line-height:1.02;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  font-size:min(38px,9.6vw);margin-top:2px}
+.ap{font:600 12px 'Oswald',sans-serif;letter-spacing:.18em;text-transform:uppercase;color:var(--am);height:16px;margin-top:2px}
+.nm.a .ap{color:var(--vd2)}
+
+/* tale of the tape */
+.fita{margin:8px 16px 0;border-top:1px solid var(--fio)}
+.lin{display:grid;grid-template-columns:1fr 96px 1fr;align-items:center;height:46px;border-bottom:1px solid var(--fio)}
+.lin .v{font:700 17px 'JetBrains Mono',monospace;color:#fff}
+.lin .v.b{text-align:right}
+.lin .r{font:600 9.5px 'Oswald',sans-serif;letter-spacing:.26em;color:var(--mu);text-align:center;text-transform:uppercase}
+.barra{height:3px;border-radius:2px;margin-top:6px;background:rgba(255,255,255,.07);overflow:hidden}
+.barra i{display:block;height:100%;border-radius:2px}
+.v.a .barra i{background:linear-gradient(90deg,var(--vd),var(--vd2))}
+.v.b .barra{transform:scaleX(-1)}
+.v.b .barra i{background:linear-gradient(90deg,var(--am),var(--am2))}
+.forma{display:flex;gap:5px}
+.v.b .forma{justify-content:flex-end}
+.forma span{width:22px;height:22px;border-radius:3px;display:flex;align-items:center;justify-content:center;
+  font:700 11px 'JetBrains Mono',monospace}
+.fV{background:rgba(0,210,106,.16);color:var(--vd2);box-shadow:inset 0 0 0 1px rgba(0,210,106,.45)}
+.fD{background:rgba(255,72,72,.13);color:#FF6B6B;box-shadow:inset 0 0 0 1px rgba(255,72,72,.40)}
+.fN{background:rgba(255,255,255,.06);color:var(--mu);box-shadow:inset 0 0 0 1px var(--fio)}
+
+/* co-main: placa de vidro */
+.co{height:366px;padding:0 14px}
+.vidro{height:100%;border-radius:14px;padding:16px 4px 0;background:linear-gradient(180deg,rgba(255,255,255,.055),rgba(255,255,255,.015));
+  box-shadow:inset 0 0 0 1px var(--fio),0 30px 60px -30px rgba(0,0,0,.8);backdrop-filter:blur(8px);position:relative;overflow:hidden}
+.vidro::before{content:"";position:absolute;left:0;right:0;top:0;height:2px;background:linear-gradient(90deg,var(--vd),var(--am),var(--vd))}
+.duelo{display:grid;grid-template-columns:1fr 44px 1fr;align-items:start;height:160px;margin-top:12px;padding:0 10px}
+.lut{display:flex;flex-direction:column;align-items:center;min-width:0}
+.foto{width:94px;height:94px;border-radius:50%;overflow:hidden;position:relative;
+  background:radial-gradient(circle at 50% 30%,#1E2228,#0A0C0F)}
+.foto img{position:absolute;bottom:-4px;left:50%;height:118px;width:auto;transform:translateX(-50%)}
+.foto .ini2{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:400 34px 'Anton',sans-serif}
+.lut.a .foto{box-shadow:0 0 0 2px var(--vd),0 0 26px rgba(0,210,106,.35)}
+.lut.b .foto{box-shadow:0 0 0 2px var(--am),0 0 26px rgba(255,212,0,.35)}
+.lut .sn{font-size:min(26px,6.6vw);margin-top:9px;max-width:100%;text-align:center}
+.lut .ap{text-align:center;height:14px;font-size:11px}
+.mini-vs{font:400 20px 'Anton',sans-serif;color:var(--mu);text-align:center;padding-top:36px}
+.co .fita{margin:8px 6px 0}
+.co .lin{height:42px}
+
+/* letreiro */
+.letreiro{height:46px;margin-top:22px;display:flex;align-items:center;border-top:1px solid var(--fio);border-bottom:1px solid var(--fio);
+  background:rgba(255,255,255,.02);overflow:hidden;position:relative}
+.letreiro .rot{flex:none;height:100%;display:flex;align-items:center;padding:0 12px;background:var(--am);color:#000;
+  font:600 11px 'Oswald',sans-serif;letter-spacing:.22em;text-transform:uppercase;z-index:2;
+  clip-path:polygon(0 0,100% 0,calc(100% - 10px) 100%,0 100%);padding-right:20px}
+.trilho{display:flex;white-space:nowrap;animation:corre 38s linear infinite}
+.trilho span{font:600 13px 'Oswald',sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#D7DAE0;padding:0 16px}
+.trilho span b{color:var(--am);font-weight:600;margin:0 6px}
+.trilho span i{color:var(--vd);font-style:normal;margin-left:16px}
+
+/* contagem */
+.conta{height:96px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px}
+.conta .t{font:600 10.5px 'Oswald',sans-serif;letter-spacing:.32em;color:var(--mu);text-transform:uppercase}
+.dig{display:flex;gap:8px}
+.dig div{min-width:58px;padding:6px 0 5px;border-radius:8px;text-align:center;background:var(--vidro);box-shadow:inset 0 0 0 1px var(--fio)}
+.dig b{display:block;font:700 22px 'JetBrains Mono',monospace;color:#fff;line-height:1.1}
+.dig small{display:block;font:500 8.5px 'Oswald',sans-serif;letter-spacing:.22em;color:var(--mu)}
+.fechado{font:400 26px 'Anton',sans-serif;letter-spacing:.04em;text-transform:uppercase;color:#fff}
+.fechado span{color:var(--am)}
+
+/* entrada */
+.sobe{animation:sobe .8s cubic-bezier(.2,.8,.2,1) both}
+.d1{animation-delay:.05s}.d2{animation-delay:.15s}.d3{animation-delay:.3s}.d4{animation-delay:.45s}.d5{animation-delay:.6s}
+@keyframes sobe{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+@keyframes entraE{from{opacity:0;transform:translateX(-40px)}to{opacity:1;transform:none}}
+@keyframes entraD{from{opacity:0;transform:translateX(40px)}to{opacity:1;transform:none}}
+@keyframes bate{0%,100%{box-shadow:0 0 0 6px rgba(5,6,7,.85),0 0 32px rgba(255,212,0,.45)}50%{box-shadow:0 0 0 6px rgba(5,6,7,.85),0 0 56px rgba(255,212,0,.75)}}
+@keyframes pulso{0%{box-shadow:0 0 0 0 rgba(0,210,106,.6)}70%{box-shadow:0 0 0 8px rgba(0,210,106,0)}100%{box-shadow:0 0 0 0 rgba(0,210,106,0)}}
+@keyframes corre{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+"""
+
+def hero_noite_br(lutas: "pd.DataFrame", cfg: dict, tema: dict) -> tuple:
+    """Devolve (html, altura) do hero especial. Sem lutas, cai no hero do cinturão."""
+    import html as _h
+    if lutas is None or lutas.empty:
+        return HERO_CINTURAO, 440
+    lt = lutas.sort_values("ordem", na_position="last").reset_index(drop=True)
+    info = tema.get("hero_info", {})
+    e = lambda x: _h.escape(str(x or ""))
+
+    def partes(nome):
+        p = str(nome or "").split()
+        return (" ".join(p[:-1]), p[-1]) if len(p) > 1 else ("", p[0] if p else "")
+
+    def iniciais(nome):
+        p = str(nome or "").split()
+        return ((p[0][0] + p[-1][0]) if len(p) > 1 else (p[0][:2] if p else "?")).upper()
+
+    def lado(row, k):
+        nome = str(row[f"lutador_{k}"]).strip()
+        hist = parse_hist(row.get(f"hist_{k}", ""))[:3]
+        rec = fmt_cartel(row.get(f"rec_{k}", ""))
+        vit = int(rec.split("-")[0]) if rec and rec.split("-")[0].isdigit() else 0
+        return {
+            "nome": nome, "pn": partes(nome)[0], "sn": partes(nome)[1],
+            "ap": APELIDOS.get(_norm_nome(nome), ""), "ini": iniciais(nome),
+            "foto": str(row.get(f"foto_{k}", "") or ""), "band": str(row.get(f"band_{k}", "") or ""),
+            "rec": rec or "—", "vit": vit, "idade": fmt_idade(row.get(f"nasc_{k}", "")).replace(" anos", "") or "—",
+            "forma": [h.get("r", "") for h in hist],
+        }
+
+    def forma_html(f):
+        if not f:
+            return '<div class="forma"><span class="fN">—</span></div>'
+        cls = {"V": "fV", "D": "fD"}
+        return '<div class="forma">' + "".join(
+            f'<span class="{cls.get(r, "fN")}">{e(r)}</span>' for r in f) + "</div>"
+
+    def fita(a, b):
+        mx = max(a["vit"], b["vit"], 1)
+        return f"""<div class="fita">
+  <div class="lin"><div class="v a">{e(a['rec'])}<div class="barra"><i style="width:{a['vit']/mx*100:.0f}%"></i></div></div>
+    <div class="r">Cartel</div>
+    <div class="v b">{e(b['rec'])}<div class="barra"><i style="width:{b['vit']/mx*100:.0f}%"></i></div></div></div>
+  <div class="lin"><div class="v a">{e(a['idade'])}</div><div class="r">Idade</div><div class="v b">{e(b['idade'])}</div></div>
+  <div class="lin"><div class="v a">{forma_html(a['forma'])}</div><div class="r">Últimas 3</div><div class="v b">{forma_html(b['forma'])}</div></div>
+</div>"""
+
+    def pn_html(x, direita=False):
+        band = f'<img src="{e(x["band"])}" alt="">' if x["band"] else ""
+        return f'<div class="pn">{"" if direita else band}{e(x["pn"])}{band if direita else ""}</div>'
+
+    # ── luta principal ──
+    m = lt.iloc[0]
+    a, b = lado(m, 1), lado(m, 2)
+    def foto_grande(x):
+        return (f'<img src="{e(x["foto"])}" alt="">' if x["foto"]
+                else f'<div class="ini">{e(x["ini"])}</div>')
+    principal = f"""
+<section class="main col sobe d3">
+  <div class="tagrow"><span class="tag t-am">Luta principal</span><span class="tag t-ln">{e(info.get('main_tag', 'Main event · 5 rounds'))}</span></div>
+  <div class="palco">
+    <div class="fant a">{e(a['sn'])}</div><div class="fant b">{e(b['sn'])}</div>
+    <div class="risco"></div>
+    <div class="lado a">{foto_grande(a)}</div>
+    <div class="lado b">{foto_grande(b)}</div>
+    <div class="chao"></div>
+    <div class="vs">VS</div>
+  </div>
+  <div class="nomes">
+    <div class="nm a">{pn_html(a)}<div class="sn">{e(a['sn'])}</div><div class="ap">{('“' + e(a['ap']) + '”') if a['ap'] else ''}</div></div>
+    <div class="nm b">{pn_html(b, True)}<div class="sn">{e(b['sn'])}</div><div class="ap">{('“' + e(b['ap']) + '”') if b['ap'] else ''}</div></div>
+  </div>
+  {fita(a, b)}
+</section>"""
+
+    # ── co-main ──
+    comain = ""
+    if len(lt) > 1:
+        c = lt.iloc[1]
+        ca, cb = lado(c, 1), lado(c, 2)
+        def foto_peq(x):
+            return (f'<img src="{e(x["foto"])}" alt="">' if x["foto"]
+                    else f'<div class="ini2">{e(x["ini"])}</div>')
+        comain = f"""
+<section class="co col sobe d4"><div class="vidro">
+  <div class="tagrow"><span class="tag t-vd">Co-main</span><span class="tag t-ln">{e(info.get('co_tag', 'Co-main event'))}</span></div>
+  <div class="duelo">
+    <div class="lut a"><div class="foto">{foto_peq(ca)}</div><div class="sn">{e(ca['sn'])}</div><div class="ap">{('“' + e(ca['ap']) + '”') if ca['ap'] else ''}</div></div>
+    <div class="mini-vs">VS</div>
+    <div class="lut b"><div class="foto">{foto_peq(cb)}</div><div class="sn">{e(cb['sn'])}</div><div class="ap">{('“' + e(cb['ap']) + '”') if cb['ap'] else ''}</div></div>
+  </div>
+  {fita(ca, cb)}
+</div></section>"""
+
+    # ── letreiro com o resto do card ──
+    resto = [f'{e(partes(r["lutador_1"])[1])}<b>×</b>{e(partes(r["lutador_2"])[1])}' for _, r in lt.iloc[2:].iterrows()]
+    letreiro = ""
+    if resto:
+        itens = "".join(f"<span>{x}<i>◆</i></span>" for x in resto)
+        letreiro = (f'<div class="letreiro sobe d5"><div class="rot">Também no card</div>'
+                    f'<div class="trilho">{itens}{itens}</div></div>')
+
+    # ── contagem até os palpites fecharem ──
+    alvo = ""
+    try:
+        alvo = datetime.strptime(str(cfg.get("fechamento") or "").strip(), "%d/%m/%Y %H:%M").strftime("%Y-%m-%dT%H:%M:00-03:00")
+    except Exception:
+        pass
+    if cfg.get("bloqueado"):
+        conta = '<div class="fechado">Palpites <span>encerrados</span> · boa luta</div>'
+    elif alvo:
+        conta = ('<div class="t">Palpites fecham em</div><div class="dig" id="dig">'
+                 + "".join(f'<div><b id="{k}">--</b><small>{n}</small></div>'
+                           for k, n in (("cd", "DIAS"), ("ch", "HORAS"), ("cm", "MIN"), ("cs", "SEG")))
+                 + "</div>")
+    else:
+        conta = '<div class="fechado">Palpites <span>abertos</span> · crava aí ↓</div>'
+
+    H = 58 + 236 + 536 + (366 if comain else 0) + (68 if letreiro else 0) + 96 + 14
+    t1, t2 = info.get("titulo", ("Noite", "Brasileira"))
+    corpo = f"""
+<div class="wrap"><div class="bg"></div><div class="grade"></div><div class="grao"></div>
+<header class="top col sobe d1"><span class="pill">{e(info.get('evento', 'UFC'))}</span>
+  <span class="meta"><span class="vivo"></span>{e(info.get('data', ''))}<span class="longo">{e(info.get('local', ''))}</span></span></header>
+<section class="capa col sobe d2">
+  <div class="kick"><i></i>{e(info.get('kicker', 'Edição especial'))}<i></i></div>
+  <h1>{e(t1)}<span class="b">{e(t2)}</span></h1>
+  <p class="sub">{info.get('sub_html', '')}</p>
+</section>
+{principal}
+{comain}
+{letreiro}
+<div class="conta col sobe d5">{conta}</div>
+</div>
+<script>
+(function(){{
+  var alvo = "{alvo}"; if(!alvo || !document.getElementById("cd")) return;
+  var t = new Date(alvo).getTime();
+  function z(n){{return (n<10?"0":"")+n}}
+  function tick(){{
+    var d = t - Date.now();
+    if(d <= 0){{ document.getElementById("dig").outerHTML = '<div class="fechado">Palpites <span>encerrados</span></div>'; return; }}
+    document.getElementById("cd").textContent = z(Math.floor(d/864e5));
+    document.getElementById("ch").textContent = z(Math.floor(d%864e5/36e5));
+    document.getElementById("cm").textContent = z(Math.floor(d%36e5/6e4));
+    document.getElementById("cs").textContent = z(Math.floor(d%6e4/1e3));
+    setTimeout(tick, 1000);
+  }}
+  tick();
+}})();
+</script>"""
+    return "<style>" + _NBR_CSS.replace("__H__", str(H)) + "</style>" + corpo, H
+
+
 THEMES = {
     "fightnight": {
         "label": "UFC Fight Night",
@@ -1672,6 +1995,79 @@ div[data-testid="stButton"]>button:hover{
 .rk-progress-txt .rk-next{color:#6E4F0A!important}
 .rk-bar{background:rgba(42,30,6,.22)!important}
 .rk-bar-fill{background:linear-gradient(90deg,#8A6A16,#6E5418)!important}
+""",
+    },
+    "noitebr": {
+        "label": "Especial · Noite Brasileira (UFC 335)",
+        # preto profundo + verde e amarelo neon. O "vermelho" do app vira verde,
+        # o "ouro" vira amarelo. Hero montado do banco (hero_noite_br).
+        "accent": "#00D26A", "accent_bright": "#2BF08A", "accent_dark": "#008A45",
+        "gold": "#FFD400", "gold_bright": "#FFE45C", "gold_dark": "#B89400",
+        "bg": "#050607", "bg_dark": "#050607", "surface": "#0D0F12", "surface_2": "#14171B",
+        "border": "#1F242A", "text": "#ffffff", "muted": "#8A9099",
+        "hero_glow": "rgba(0,0,0,0)",
+        "hero_bg": "#050607",
+        "ghost_l": "", "ghost_l_size": "0", "ghost_l_op": "0",
+        "ghost_r": "", "ghost_r_size": "0", "ghost_r_op": "0",
+        "ghost_c": "", "ghost_c_size": "0", "ghost_c_op": "0",
+        "brand": "Ultimate Fighting Championship",
+        "title_a": "Noite", "title_b": "Brasileira",
+        "title_sub": "Bolão UVR",
+        "subtitle": "O cinturão BMF fica no Brasil",
+        "badge": "UFC 335",
+        "venue": "", "date": "",
+        "hero_art": hero_noite_br,
+        "hero_info": {
+            "evento": "UFC 335",
+            "data": "12 dez · Las Vegas",
+            "local": " · T-Mobile Arena",
+            "kicker": "Edição especial",
+            "titulo": ("Noite", "Brasileira"),
+            "sub_html": "Oliveira e Lopes decidem o <b>cinturão BMF</b>, e Poatan volta ao octógono. "
+                        "Três brasileiros nas duas lutas principais.",
+            "main_tag": "Cinturão BMF · 5 rounds",
+            "co_tag": "Peso-pesado · 5 rounds",
+        },
+        "hero_full": True,
+        "sel_a": "rgba(255,212,0,.16)", "sel_b": "rgba(0,210,106,.05)",
+        "sel_glow": "rgba(255,212,0,.28)", "sel_leg": "#FFE45C",
+        "pick": {
+            "borda_sel": "#FFD400", "foto_bd_sel": "#FFD400", "hover": "#FFD400",
+            "glow_sel": "0 0 0 1px #FFD400,0 10px 30px rgba(255,212,0,.22)",
+            "chk": "linear-gradient(135deg,#FFE45C,#FFD400 50%,#00D26A)", "chk_txt": "#000",
+        },
+        "extra_css": """
+/* ═══ NOITE BRASILEIRA — hero vem de hero_noite_br; preto + verde/amarelo neon ═══ */
+html,body,[data-testid="stAppViewContainer"]{background:#050607!important}
+[data-testid="stTab"] p{font-family:'Oswald',sans-serif!important;letter-spacing:.12em!important;text-transform:uppercase}
+[data-testid="stTab"][aria-selected="true"],[data-testid="stTab"][aria-selected="true"] p{color:#FFD400!important}
+[data-testid="stTabs"] .react-aria-SelectionIndicator{background:linear-gradient(90deg,#00D26A,#FFD400)!important;height:3px!important}
+.section-title{color:#fff;letter-spacing:.1em;border-bottom:none!important;padding-bottom:0!important}
+.section-title::after{content:"";display:block;width:52px;height:3px;margin-top:8px;
+  background:linear-gradient(90deg,#00D26A,#FFD400)}
+.admin-section{color:#FFD400}
+
+.pick-tag{background:#14171B!important;color:#C9CDD3!important;box-shadow:inset 0 0 0 1px #2A3038}
+.pick-tag.main{background:#FFD400!important;color:#000!important;box-shadow:none}
+.pick-tag.co-main{background:#00D26A!important;color:#00150A!important;box-shadow:none}
+.pick-tag.prelim{background:transparent!important;color:#8A9099!important}
+[class*="st-key-pk"] div[data-testid="stButton"]>button::after{color:#000!important}
+
+.rank-table{border-color:#1F242A!important}
+.rank-table th{background:#0B0D10!important;color:#FFD400!important;border-bottom:2px solid #00D26A!important;letter-spacing:.16em}
+.rank-table tr.top-1 td{color:#FFE45C;background:rgba(255,212,0,.07);box-shadow:inset 3px 0 0 #FFD400}
+.rank-table td.var-pick{color:#FFD400!important}
+
+/* botões: amarelo com recorte diagonal, letra preta */
+div[data-testid="stButton"]>button{
+  background:linear-gradient(180deg,#FFE45C,#FFD400 60%,#E0B800)!important;
+  color:#000!important;border:none!important;border-radius:0!important;
+  font-family:'Anton',sans-serif!important;letter-spacing:.2em!important;
+  clip-path:polygon(10px 0,100% 0,calc(100% - 10px) 100%,0 100%);
+}
+div[data-testid="stButton"]>button:hover{background:#FFE45C!important;box-shadow:0 6px 26px rgba(255,212,0,.45)!important}
+div[data-testid="stTextInput"] input,[data-baseweb="input"] input{border-color:#1F242A!important}
+div[data-testid="stTextInput"] input:focus{border-color:#FFD400!important;box-shadow:0 0 0 1px #FFD400!important}
 """,
     },
 }
@@ -2337,7 +2733,14 @@ if T.get("hero_art"):
     if T.get("hero_full"):
         # marcador pro CSS achar o iframe seguinte (components.html não aceita key)
         st.markdown('<div class="fn-hero-mark"></div>', unsafe_allow_html=True)
-    components.html(T["hero_art"], height=T.get("hero_art_h", 470))
+    _art, _art_h = T["hero_art"], T.get("hero_art_h", 470)
+    if callable(_art):
+        # hero montado dos dados do evento (fotos, cartéis); se falhar, o do cinturão
+        try:
+            _art, _art_h = _art(load_lutas(), _cfg_tema if isinstance(_cfg_tema, dict) else {}, T)
+        except Exception:
+            _art, _art_h = HERO_CINTURAO, 440
+    components.html(_art, height=_art_h)
     if T.get("venue") or T.get("date"):
         st.markdown(f"""
 <div class="event-info">
